@@ -1,0 +1,102 @@
+import { useEffect, useMemo, useState } from &quot;react&quot;;
+import axios from &quot;axios&quot;;
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Legend,
+  LineChart,
+  Line,
+} from &quot;recharts&quot;;
+
+function App() {
+const [packets, setPackets] = useState([]);
+  const [status, setStatus] = useState(&quot;Loading...&quot;);
+  const [error, setError] = useState(&quot;&quot;);
+
+  const fetchPackets = async () =&gt; {
+    try {
+      setError(&quot;&quot;);
+      const res = await axios.get(&quot; http://127.0.0.1:8000/packets/predict &quot;);
+
+      if (res.data &amp;&amp; res.data.status === &quot;success&quot;) {
+        setPackets(Array.isArray(res.data.results) ? res.data.results : []);
+        setStatus(&quot;Live&quot;);
+      } else {
+        setPackets([]);
+        setStatus(&quot;Error&quot;);
+        setError(res.data?.message || &quot;Unable to fetch data&quot;);
+      }
+    } catch (err) {
+      setPackets([]);
+      setStatus(&quot;Error&quot;);
+setError(&quot;Backend connection failed&quot;);
+      console.error(err);
+    }
+  };
+
+  useEffect(() =&gt; {
+    fetchPackets();
+    const interval = setInterval(fetchPackets, 3000);
+    return () =&gt; clearInterval(interval);
+  }, []);
+
+  const safePackets = Array.isArray(packets) ? packets : [];
+
+  const stats = useMemo(() =&gt; {
+    const totalPackets = safePackets.length;
+
+    const normalCount = safePackets.filter(
+      (p) =&gt; (p?.prediction?.final_label || &quot;Normal&quot;) === &quot;Normal&quot;
+    ).length;
+const attackCount = safePackets.filter(
+      (p) =&gt; (p?.prediction?.final_label || &quot;Normal&quot;) !== &quot;Normal&quot;
+    ).length;
+
+    const highSeverityCount = safePackets.filter(
+      (p) =&gt; (p?.prediction?.severity || &quot;Low&quot;) === &quot;High&quot;
+    ).length;
+
+    return {
+      totalPackets,
+      normalCount,
+      attackCount,
+      highSeverityCount,
+    };
+  }, [safePackets]);
+
+  const attackDistributionData = [
+    {
+      name: &quot;Normal&quot;,
+      value: safePackets.filter(
+(p) =&gt; (p?.prediction?.final_label || &quot;Normal&quot;) === &quot;Normal&quot;
+      ).length,
+    },
+    {
+      name: &quot;DoS&quot;,
+      value: safePackets.filter(
+        (p) =&gt; (p?.prediction?.final_label || &quot;&quot;) === &quot;DoS&quot;
+      ).length,
+    },
+    {
+      name: &quot;Reconnaissance&quot;,
+      value: safePackets.filter(
+        (p) =&gt; (p?.prediction?.final_label || &quot;&quot;) === &quot;Reconnaissance&quot;
+      ).length,
+    },
+    {
+      name: &quot;Exfiltration&quot;,
+      value: safePackets.filter(
+        (p) =&gt; (p?.prediction?.final_label || &quot;&quot;) === &quot;Exfiltration&quot;
+      ).length,
+
+1
+
+   
